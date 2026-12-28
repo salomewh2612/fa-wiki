@@ -226,7 +226,7 @@ body:has(#route:not([hidden])) #tabs{position:static}#tabs button[aria-pressed=t
 #route .points{display:flex;flex-direction:column;gap:3px;margin:4px 0 8px 36px;max-height:340px;overflow:auto}#route .points button{display:grid;grid-template-columns:12px 80px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;text-align:left;border-radius:8px;padding:5px 8px}#route .points i{width:10px;height:10px;border-radius:50%}#route .points em{font-style:normal;opacity:.8}
 @media(max-width:700px){#route .points{margin-left:0}#route .points button{grid-template-columns:12px 80px minmax(0,1fr)}#route .points span,#route .points em{grid-column:2/-1}}
 </style>
-<div class="line"><input id="r-name" placeholder="Name der Choreografie" aria-label="Name"><button id="r-save">Speichern</button><select id="r-open" aria-label="Gespeicherte Choreografien"></select><button id="r-drop">Gespeicherte löschen</button><button id="r-exp">Als Datei teilen</button><label class="btn">Datei laden<input id="r-imp" type="file" accept=".json" hidden></label><button id="r-png">Bild speichern</button><button id="r-full">Vollbild</button><button id="r-clear">Neu</button><span id="r-msg" role="status"></span></div>
+<div class="line"><input id="r-name" placeholder="Name der Choreografie" aria-label="Name"><input id="r-by" placeholder="Erstellt von" aria-label="Erstellt von" autocomplete="off" style="max-width:11em"><button id="r-save">Speichern</button><select id="r-open" aria-label="Gespeicherte Choreografien"></select><button id="r-drop">Gespeicherte löschen</button><button id="r-exp">Als Datei teilen</button><label class="btn">Datei laden<input id="r-imp" type="file" accept=".json" hidden></label><button id="r-png">Bild speichern</button><button id="r-full">Vollbild</button><button id="r-clear">Neu</button><span id="r-msg" role="status"></span></div>
 <div class="work"><div class="col" role="toolbar" aria-label="Werkzeuge">
 <button data-m="sel" title="V"><b>➤</b>Auswahl</button><button data-m="add" title="P"><b>✒</b>Punkte</button><button data-m="trig" title="T"><b>⚡</b>Gangart</button><button data-m="circ" title="C"><b>◎</b>Zirkel</button><button data-m="move" title="M"><b>↱</b>Figuren</button><button data-m="team" title="A"><b>⇶</b>Abteilung</button><button data-m="sketch" title="S"><b>✎</b>Skizze</button><button data-m="del" title="E"><b>⌫</b>Radieren</button><button data-m="seg" title="F"><b>⚑</b>Frames</button><button data-m="cfg"><b>⚙</b>Maße</button>
 <button id="r-mir" aria-pressed="false" title="X"><b>⇅</b>Spiegeln</button><button id="r-grid" aria-pressed="true"><b>▦</b>Einrasten</button><button id="r-tilt" aria-pressed="false"><b>⬒</b>Schräg</button><button id="r-ways" aria-pressed="true" title="W"><b>〰</b>Wege</button><button id="r-gcol" aria-pressed="true" title="Linien nach Gangart färben"><b>🎨</b>Gangart-Farbe</button><button id="r-lab" aria-pressed="false"><b>Aa</b>Namen</button><button id="r-undo"><b>↶</b>Zurück</button><button id="r-redo"><b>↷</b>Vor</button></div>
@@ -315,7 +315,7 @@ $('lessons').replaceChildren(...les.filter(l=>l.date===sel).map(l=>{
  top.append(field(l,'time','Uhrzeit'),field(l,'who','Instructor'),field(l,'backup','Backup-Instructor'),field(l,'title','Thema'));
  add.add(new Option('+ Figur zur Lesson hinzufügen',''));
  const suggest=ideaBox(l,l.date,(title,moves,note)=>{if(l.moves?.length&&!l.planText&&!confirm('Die eingetragenen Figuren durch den Vorschlag ersetzen?'))return;putIdea(l,title,moves,note);save('les',les);cal()});
- const plans=el('div',null,'bar'),ps=el('select');ps.setAttribute('aria-label','Choreografie');ps.add(new Option('Choreografie aus dem Planer …',''));for(const n of window.faPlanner?.names()||[])ps.add(new Option(n));ps.value=l.plan||'';ps.onchange=()=>{l.plan=ps.value;save('les',les);cal()};plans.append(ps);if(l.plan)plans.append(btn('▶ Im Planer öffnen',()=>faPlanner.open(l.plan)));names.filter(n=>!l.moves.includes(n)).forEach(n=>add.add(new Option(n+(rate[n]==='b'?' (rot)':''),n)));
+ const plans=el('div',null,'bar'),ps=el('select');ps.setAttribute('aria-label','Choreografie');ps.add(new Option('Choreografie aus dem Planer …',''));for(const n of window.faPlanner?.names()||[])ps.add(new Option(window.faPlanner.by(n)?n+' · von '+window.faPlanner.by(n):n,n));ps.value=l.plan||'';ps.onchange=()=>{l.plan=ps.value;save('les',les);cal()};plans.append(ps);if(l.plan)plans.append(btn('▶ Im Planer öffnen',()=>faPlanner.open(l.plan)));names.filter(n=>!l.moves.includes(n)).forEach(n=>add.add(new Option(n+(rate[n]==='b'?' (rot)':''),n)));
  add.onchange=()=>{if(add.value){l.moves.push(add.value);save('les',les);cal()}};
  a.append(top,plans,add,suggest,...l.moves.map(n=>{const r=el('div',null,'bar');r.append(el('b',n),ampel(n,cal),el('span',last(n,l.date),'mut'),redoBtn(l,n,()=>{save('les',les);cal()}),btn('Entfernen',()=>{l.moves=l.moves.filter(x=>x!==n);save('les',les);cal()}));return r}),field(l,'note','Notizen','textarea'));
  let armed;const x=btn('Lesson löschen',()=>{if(!armed){armed=1;x.textContent='Wirklich löschen?';return}les=les.filter(y=>y!==l);save('les',les);cal()});a.append(x);return a
@@ -1078,14 +1078,15 @@ q('mir').onclick=()=>{mirror=!mirror;if(mirror){who='one';if(cur()){setMirror();
 q('grid').onclick=()=>{grid=!grid;q('grid').setAttribute('aria-pressed',grid)};
 q('tilt').onclick=()=>{tilt=!tilt;over.replaceChildren();q('tilt').setAttribute('aria-pressed',tilt);q('stage').classList.toggle('tilt',tilt);props()};
 q('lab').onclick=()=>{names=!names;q('lab').setAttribute('aria-pressed',names);frame()};
-const opts=k=>{q('open').replaceChildren(new Option('Gespeicherte öffnen',''),...Object.keys(saved).sort().map(n=>new Option(n)));q('open').value=k||''};
-function adopt(d,name){stop();multi.clear();D=fix(structuredClone(d));q('name').value=name||'';act=0;sel=null;time=0;mirror=false;commit()}
-q('save').onclick=()=>{const k=q('name').value.trim();if(!k){msg('Gib zuerst einen Namen ein.');q('name').focus();return}saved[k]=structuredClone(D);if(put('routePlans',saved))msg('„'+k+'“ gespeichert.');opts(k)};
+const opts=k=>{q('open').replaceChildren(new Option('Gespeicherte öffnen',''),...Object.keys(saved).sort().map(n=>new Option(saved[n].by?n+' · von '+saved[n].by:n,n)));q('open').value=k||''};
+const setBy=v=>{q('by').value=v||'';put('routeBy',q('by').value.trim())};q('by').value=get('routeBy','');q('by').oninput=()=>put('routeBy',q('by').value.trim());
+function adopt(d,name){stop();multi.clear();D=fix(structuredClone(d));q('name').value=name||'';setBy(d?.by);act=0;sel=null;time=0;mirror=false;commit()}
+q('save').onclick=()=>{const k=q('name').value.trim();if(!k){msg('Gib zuerst einen Namen ein.');q('name').focus();return}saved[k]={...structuredClone(D),by:q('by').value.trim()};if(put('routePlans',saved))msg('„'+k+'“ gespeichert.');opts(k)};
 q('open').onchange=()=>{const k=q('open').value;if(k){adopt(saved[k],k);msg('Geladen.')}};
 let armedDrop;q('drop').onclick=()=>{const k=q('open').value;if(!k){msg('Öffne zuerst die Choreografie, die weg soll.');return}if(armedDrop!==k){armedDrop=k;msg('Noch einmal tippen löscht „'+k+'“.');return}delete saved[k];put('routePlans',saved);opts();armedDrop=null;msg('Gelöscht.')};
 q('clear').onclick=()=>{adopt({},'');msg('Leere Arena. „Zurück“ holt alles wieder.')};
 const download=(url,n)=>h('a',{href:url,download:n}).click();
-q('exp').onclick=()=>{const n=q('name').value.trim()||'choreografie';download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({name:n,...D})),n+'.json')};
+q('exp').onclick=()=>{const n=q('name').value.trim()||'choreografie';download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({name:n,by:q('by').value.trim(),...D})),n+'.json')};
 q('imp').onchange=async()=>{const f=q('imp').files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.r))throw 0;adopt(d,d.name);msg('Datei geladen.')}catch(e){msg('Das ist keine Choreografie-Datei.')}q('imp').value=''};
 q('png').onclick=()=>{const c=S.cloneNode(true);c.querySelectorAll('.ui').forEach(n=>n.remove());c.setAttribute('xmlns',NS);c.setAttribute('width',2045);c.setAttribute('height',1200);const img=new Image();img.onload=()=>{const cv=h('canvas',{width:2045,height:1200});cv.getContext('2d').drawImage(img,0,0);download(cv.toDataURL(),(q('name').value.trim()||'arena')+'.png')};img.onerror=()=>msg('Bild konnte nicht erstellt werden.');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))};
 q('full').onclick=()=>{const s=document.getElementById('route');document.fullscreenElement?document.exitFullscreen():s.requestFullscreen?.().catch(()=>msg('Vollbild ist hier nicht möglich.'));s.style.overflow='auto'};
@@ -1184,7 +1185,7 @@ const name=n.fn||(first?(deg>=350?'Zirkel':'Bogen '+deg+'°'):'geradeaus');push(
 for(let k=i+1;k<j;k++){extras(k);gaitAt(k)}i=j}
 else{const len=Math.hypot(n.x-r.p[i].x,n.y-r.p[i].y);if(len>1){const a=Math.atan2(n.y-r.p[i].y,n.x-r.p[i].x);if(straight&&Math.abs(Math.atan2(Math.sin(a-straight.a),Math.cos(a-straight.a)))<.09){straight.to=n;straight.len+=len}else{flush();straight={t:arr[i].dep,from:r.p[i],to:n,len,a}}}i++}}
 flush();push(arr[r.p.length-1].t,'Ende',r.p.at(-1));return out}
-const sumText=id=>{const list=R().filter(r=>!r.hide&&r.p.length&&(!id||r.id===id));return[(q('name').value.trim()||'Frost Aces Kür')+(D.m?' · Zeiten nach Musik ('+D.m.name+')':' · Zeiten ab Start'),...list.map(r=>'\n■ '+r.name+' ('+group(r)+'er)\n'+steps(r).join('\n'))].join('\n')};
+const sumText=id=>{const list=R().filter(r=>!r.hide&&r.p.length&&(!id||r.id===id));return[(q('name').value.trim()||'Frost Aces Kür')+(q('by').value.trim()?' · erstellt von '+q('by').value.trim():'')+(D.m?' · Zeiten nach Musik ('+D.m.name+')':' · Zeiten ab Start'),...list.map(r=>'\n■ '+r.name+' ('+group(r)+'er)\n'+steps(r).join('\n'))].join('\n')};
 q('sum').onclick=()=>{stop();q('sumwho').replaceChildren(new Option('Alle Reiter',''),...R().filter(r=>!r.hide&&r.p.length).map(r=>new Option(r.name,r.id)));q('sumtext').value=sumText('');q('sumbox').showModal()};
 q('sumwho').onchange=()=>q('sumtext').value=sumText(q('sumwho').value);
 q('sumcopy').onclick=async()=>{const t=q('sumtext');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}q('sumcopy').textContent='✓ Kopiert';setTimeout(()=>q('sumcopy').textContent='Kopieren',1500)};
@@ -1246,7 +1247,7 @@ wsBox('file').onchange=async()=>{try{const d=JSON.parse(await wsBox('file').file
 document.querySelector('[data-t=shop]').addEventListener('click',wsRender);
 const draw0=draw;draw=()=>{draw0();syncMusic()};
 opts();draw();
-window.faPlanner={get figs(){return allFigs()},sketch:n=>ws[n]?sketch(ws[n].ops,cfg.d[2]).svg:null,shop(n){document.querySelector('[data-t=shop]').click();wsLoad(n);scrollTo(0,0)},names:()=>Object.keys(saved).sort(),
+window.faPlanner={get figs(){return allFigs()},sketch:n=>ws[n]?sketch(ws[n].ops,cfg.d[2]).svg:null,shop(n){document.querySelector('[data-t=shop]').click();wsLoad(n);scrollTo(0,0)},names:()=>Object.keys(saved).sort(),by:n=>saved[n]?.by||'',
 open(k){if(!saved[k])return;document.querySelector('[data-t=route]').click();adopt(saved[k],k);opts(k)},
 figure(n){document.querySelector('[data-t=route]').click();figName=n;setMode('move');scrollTo(0,0)}};
 })();
@@ -1265,4 +1266,90 @@ main:has(#les:not([hidden])){max-width:1400px}
 <style id="v8">#les .meeting-card[hidden]{display:none}#les .meeting-form{max-width:760px}#les #six-weeks .meeting-card>.meeting-form{justify-self:start}#les .meeting-form{grid-column:1/-1;flex-basis:100%;width:100%;box-sizing:border-box;min-width:0}#les .meeting-form .line,#les .meeting-form .form-moves{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}#les .form-moves{flex-direction:column;align-items:stretch}#les .meeting-form input,#les .meeting-form select,#les .meeting-form textarea{max-width:100%;min-width:0;box-sizing:border-box}#les #six-weeks .week-block:has(.meeting-form){grid-column:1/-1}</style>
 <style id="v11">#les .idea{grid-column:1/-1;width:100%;box-sizing:border-box;border:1px solid #cddcf8;border-radius:12px;padding:8px 12px;background:#fff;margin:6px 0}#les .idea summary{cursor:pointer;font-weight:700}#les .idea-part{margin:8px 0;border-left:3px solid #4a7ad6;padding-left:10px}#les .idea-part p{margin:3px 0;white-space:normal}#les .idea select{max-width:100%}#les .lesson-day textarea{min-height:110px}</style>
 <style id="v12">#les [aria-pressed=true]{background:#1d3e9c;color:#fff}#les .idea label{display:inline-flex;gap:4px;align-items:center}#les .idea input[type=checkbox]{width:auto}#les .meeting-actions{display:flex;flex-wrap:wrap;gap:6px}</style>
-<style>.wiki-figure-sketch{display:block;max-width:340px;max-height:200px;width:100%;height:auto;margin-top:8px;border:1px solid #cddcf8;border-radius:10px}</style><footer id="credit">by Slomi | Josefine Windhaven · est. 2026</footer><style>#credit{text-align:center;color:#fff;opacity:.85;font-size:.85rem;letter-spacing:.04em;padding:22px 16px 26px;text-shadow:0 1px 6px #0b1a48}</style></body></html>
+<style>.wiki-figure-sketch{display:block;max-width:340px;max-height:200px;width:100%;height:auto;margin-top:8px;border:1px solid #cddcf8;border-radius:10px}</style><footer id="credit">by Slomi | Josefine Windhaven · est. 2026</footer><style>#credit{text-align:center;color:#fff;opacity:.85;font-size:.85rem;letter-spacing:.04em;padding:22px 16px 26px;text-shadow:0 1px 6px #0b1a48}</style><script id="fa-cloud">
+/* Club-Speicher: Firebase (Auth + Firestore) über die REST-Schnittstelle, ohne Zusatzbibliothek.
+   Pro Eintrag ein Dokument, damit sich zwei Leute nicht gegenseitig alles überschreiben. */
+(()=>{
+const KEY='AIzaSyA3TL9okgSUJBWNzpen5Bex_7ifnPoxoQk',PROJECT='frost-aces';
+const DB=`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/wiki`;
+const KEYS=['les','rate','routePlans','workshop','figureDrawings'];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let auth=read('faAuth',null),token=null,until=0,ready=false,busy=false,touched=false,rev=read('faRev',null),lastError='';
+
+/* lokale Daten <-> einzelne Einträge */
+function split(){const out={};for(const k of KEYS){const v=read(k,null);if(!v)continue;
+  if(k==='les'){const n={};for(const l of v){if(l._placeholder)continue;const id=l.date+'_'+(l.time||'');n[id]=(n[id]||0)+1;out[k+'|'+id+(n[id]>1?'#'+n[id]:'')]=JSON.stringify(l)}}
+  else for(const[id,x]of Object.entries(v))out[k+'|'+id]=JSON.stringify(x)}
+  return out}
+function apply(changes){for(const k of KEYS){const mine=Object.entries(changes).filter(([s])=>s.startsWith(k+'|'));if(!mine.length)continue;
+  const all=split(),items=Object.fromEntries(Object.entries(all).filter(([s])=>s.startsWith(k+'|')));
+  for(const[s,v]of mine){if(v===null)delete items[s];else items[s]=v}
+  if(k==='les')write(k,Object.values(items).map(v=>JSON.parse(v)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)));
+  else write(k,Object.fromEntries(Object.entries(items).map(([s,v])=>[s.slice(k.length+1),JSON.parse(v)])))}}
+
+/* Netz */
+async function call(url,opt){const r=await fetch(url,opt),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error?.message||'Fehler '+r.status);e.status=r.status;throw e}return j}
+async function idToken(){if(!auth)return null;if(token&&Date.now()<until)return token;
+  try{const j=await call('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:auth.refresh})});
+    token=j.id_token;until=Date.now()+(+j.expires_in-90)*1000;auth.refresh=j.refresh_token;write('faAuth',auth);return token}
+  catch(e){if(e.status===400){auth=null;localStorage.removeItem('faAuth')}throw e}}
+const docId=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function patch(id,fields){const t=await idToken();return call(DB+'/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fields})})}
+async function remoteRev(){try{return(await call(DB+'/_rev?key='+KEY)).fields?.t?.stringValue||null}catch(e){if(e.status===404)return null;throw e}}
+async function remoteAll(){const out={};let page='';do{const j=await call(DB+'?key='+KEY+'&pageSize=300'+(page?'&pageToken='+encodeURIComponent(page):''));
+  for(const d of j.documents||[]){const f=d.fields||{};if(f.s)out[f.s.stringValue]=f.del?.booleanValue?null:f.v.stringValue}page=j.nextPageToken||''}while(page);return out}
+
+/* Abgleich: was gilt, wenn Club und dieses Gerät verschieden sind? */
+function plan(remote){const local=split(),base=read('faBase',{}),take={},same={};
+  for(const[s,r]of Object.entries(remote)){const l=local[s]??null,b=base[s]??null;
+    if(l===r)same[s]=r;
+    else if(b===null){if(r!==null)take[s]=r}
+    else if(l===b)take[s]=r}
+  return{take,same,base}}
+const setBase=(base,entries)=>{for(const[s,v]of Object.entries(entries)){if(v===null)delete base[s];else base[s]=v}write('faBase',base)};
+async function pull(force){const now=await remoteRev();if(!force&&now===rev&&ready)return;
+  const{take,same,base}=plan(await remoteAll());setBase(base,same);
+  const done=()=>{rev=now;write('faRev',rev)};
+  if(!Object.keys(take).length){done();ready=true;bar.hidden=true;return}
+  /* erst beim Neuladen übernehmen, sonst würde die offene Seite mit alten Daten darüberschreiben */
+  const take_=()=>{apply(take);setBase(read('faBase',{}),take);done();try{sessionStorage.setItem('faTab',document.querySelector('#tabs [aria-pressed=true]')?.dataset.t||'')}catch(e){}location.reload()};
+  if(!touched)take_();else{ready=true;bar.hidden=false;bar.querySelector('button').onclick=take_}}
+async function push(){if(!auth||!ready)return;const local=split(),base=read('faBase',{}),todo=[...new Set([...Object.keys(local),...Object.keys(base)])].filter(s=>(local[s]??null)!==(base[s]??null));
+  if(!todo.length)return;status('⏳ speichert …');
+  for(const s of todo){const v=local[s]??null;await patch(docId(s),{s:{stringValue:s},...(v===null?{del:{booleanValue:true}}:{v:{stringValue:v}})});setBase(read('faBase',{}),{[s]:v})}
+  const mine=String(Date.now())+Math.random().toString(36).slice(2,6),before=await remoteRev();
+  await patch('_rev',{t:{stringValue:mine}});if(before===rev){rev=mine;write('faRev',rev)}}
+function explain(e){const m=e.message||'';if(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))return'E-Mail oder Passwort stimmt nicht.';
+  if(/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT_FOUND/.test(m))return'In Firebase ist die Anmeldung mit E-Mail/Passwort noch nicht aktiviert.';
+  if(e.status===403)return'Firebase verweigert den Zugriff. Bitte die Firestore-Regeln prüfen (UID, veröffentlicht).';
+  if(e.status===404)return'Firestore-Datenbank nicht gefunden.';
+  if(e.status===429)return'Das Tageslimit von Firebase ist erreicht.';
+  return e.status?m:'Keine Verbindung zum Club-Speicher.'}
+async function sync(force){if(busy)return;busy=true;try{await pull(force);await push();lastError='';status()}catch(e){lastError=explain(e);status()}finally{busy=false}}
+
+/* Oberfläche */
+const box=document.createElement('div');box.id='cloud';
+box.innerHTML=`<span role="status"></span><button type="button" class="c-main"></button>
+<form hidden><input type="email" placeholder="Club-E-Mail" aria-label="Club-E-Mail" autocomplete="username" required><input type="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" required><button type="submit">Anmelden</button></form>
+<div class="c-new" hidden>Neue Änderungen aus dem Club <button type="button">Aktualisieren</button></div>`;
+const style=document.createElement('style');style.textContent=`#cloud{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 auto 12px;color:#fff;font-size:.9rem}
+#cloud [hidden]{display:none!important}#cloud button,#cloud input{font:inherit;padding:6px 12px;border-radius:999px;border:1px solid #b9cdf5;background:#fff;color:#0b1a48;width:auto;margin:0}
+#cloud button{cursor:pointer}#cloud form,#cloud .c-new{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;flex-basis:100%}`;
+document.head.append(style);document.getElementById('tabs').before(box);
+const label=box.querySelector('[role=status]'),main=box.querySelector('.c-main'),form=box.querySelector('form'),bar=box.querySelector('.c-new');
+function status(text){label.textContent=text||(lastError?'⚠️ '+lastError:auth?'☁️ Im Club gespeichert':'Änderungen bleiben nur in diesem Browser');main.textContent=auth?'Abmelden':'🔒 Club-Login'}
+main.onclick=()=>{if(auth){auth=null;token=null;localStorage.removeItem('faAuth');status()}else form.hidden=!form.hidden};
+form.onsubmit=async ev=>{ev.preventDefault();const[email,password]=[...form.querySelectorAll('input')].map(i=>i.value);status('⏳ meldet an …');
+  try{const j=await call('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),password,returnSecureToken:true})});
+    auth={refresh:j.refreshToken};token=j.idToken;until=Date.now()+(+j.expiresIn-90)*1000;write('faAuth',auth);form.reset();form.hidden=true;lastError='';touched=false;await sync(true)}
+  catch(e){lastError=explain(e);status()}};
+
+for(const t of['pointerdown','keydown'])addEventListener(t,e=>{if(!box.contains(e.target))touched=true},true);
+try{const t=sessionStorage.getItem('faTab');if(t){sessionStorage.removeItem('faTab');document.querySelector(`#tabs [data-t="${t}"]`)?.click()}}catch(e){}
+status();sync(true);
+setInterval(()=>{if(ready&&auth&&!busy){busy=true;push().then(()=>{lastError='';status()},e=>{lastError=explain(e);status()}).finally(()=>busy=false)}},3000);
+setInterval(()=>{if(!document.hidden)sync(!ready)},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(!ready)});
+})();
+</script></body></html>
