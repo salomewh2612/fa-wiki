@@ -180,7 +180,7 @@ main h1::before,main h1::after{content:none}
 @media(max-width:1050px){#les .lesson-dashboard{grid-template-columns:1fr}#les .lesson-upcoming{max-height:none;overflow:visible;padding:0}#les .lesson-calendar{position:static}}
 @media(max-width:650px){#les{padding:10px!important}#les #cal{gap:3px}#les #cal button{min-height:64px;padding:5px}}
 </style>
-</head><body><main>
+<style>#list .tr.has-video{grid-template-columns:11em 16em 1fr auto}.has-video .mid p{text-align:justify}.fig-video{width:110px;justify-self:center;border-radius:8px}@media(max-width:640px){#list .has-video .mid p{text-align:left}#list .tr.has-video{grid-template-columns:1fr auto}.has-video .side{grid-row:1;grid-column:2}.has-video .mid{grid-row:2;grid-column:1}.fig-video{grid-row:2;grid-column:2;width:88px}}</style></head><body><main>
 <h1>Frost Aces Dressage Wiki</h1>
 <nav id="tabs"><button data-t="wiki" aria-pressed="true">Figuren</button><button data-t="base">Grundlagen</button><button data-t="les">Lessons</button><button data-t="amp">Ampel</button><button data-t="shop">Werkstatt</button><button data-t="route">Planer</button><button data-t="plan" hidden>Arena-Planer</button></nav>
 <section id="wiki"><nav id="lv"></nav><div class="bar"><input id="q" type="search" placeholder="Figurname suchen  ( / )" aria-label="Figurname suchen"><select id="cat" hidden></select><span id="n" class="mut"></span></div><div class="bar" id="cats"></div><div id="list"></div></section>
@@ -278,7 +278,7 @@ function appendFigureSketch(host,figureName){
 }
 function draw(){const q=$('q').value.toLowerCase(),h=F.filter(f=>(!lv||f.l===lv)&&(!$('cat').value||f.c===$('cat').value)&&f.n.toLowerCase().includes(q.trim())).sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
 cats();$('n').textContent=h.length+' Figuren';let c;const out=[];
-for(const f of h){if(f.c!==c)out.push(el('h3',c=f.c));const r=el('div',null,'row tr'),name=el('div'),mid=el('div',null,'mid'),side=el('div',null,'side');name.append(el('b',f.n),el('span',f.l==='N/A'?'':f.l,'mut'));mid.append(el('p',f.d),...pics(f.i));appendFigureSketch(mid,f.n);side.append(ampel(f.n,draw),el('span',last(f.n),'mut'));if(window.faPlanner)side.append(btn('✏️ Zeichnen',()=>faPlanner.shop(f.n)));if(window.faPlanner?.figs.includes(f.n))side.append(btn('↱ Im Planer',()=>faPlanner.figure(f.n)));r.append(name,mid,side);out.push(r)}
+for(const f of h){if(f.c!==c)out.push(el('h3',c=f.c));const r=el('div',null,'row tr'),name=el('div'),mid=el('div',null,'mid'),side=el('div',null,'side');name.append(el('b',f.n),el('span',f.l==='N/A'?'':f.l,'mut'));mid.append(el('p',f.d),...pics(f.i));appendFigureSketch(mid,f.n);side.append(ampel(f.n,draw),el('span',last(f.n),'mut'));if(window.faPlanner)side.append(btn('✏️ Zeichnen',()=>faPlanner.shop(f.n)));if(window.faPlanner?.figs.includes(f.n))side.append(btn('↱ Im Planer',()=>faPlanner.figure(f.n)));r.append(name,mid,side);if(f.c==='Basic Circle Moves'){const v=el('video',null,'fig-video');v.muted=v.autoplay=v.loop=v.playsInline=true;v.src=encodeURI(f.n+' Loop.mp4');v.setAttribute('aria-label','Video: '+f.n);r.classList.add('has-video');r.insertBefore(v,side)}out.push(r)}
 $('list').replaceChildren(...out)}
 function chips(box,items,on){items.forEach(([v,t],i)=>{const b=btn(t,()=>{[...box.children].forEach(x=>x.setAttribute('aria-pressed',x===b));on(v)});b.setAttribute('aria-pressed',!i);box.append(b)})}
 chips($('lv'),[['','Alle'],['Beginner','Beginner'],['Intermediate','Intermediate'],['Advanced','Advanced'],['Elite','Elite'],['N/A','Ohne Level']],v=>{lv=v;$('cat').value='';draw()});
