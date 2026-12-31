@@ -897,20 +897,20 @@ if(dist(a,b)<1&&!p.arc)h=head??0;out.push({d,pts,i});head=h}
 return{out,head}}
 /* ---------- Zeitplan ---------- */
 const EV={rear:['Steigen',3],jump:['Sprung',1.4],pivot:['Pivot',2.5]};
-function plan(r){let c=cache.get(r);if(c)return c;const g=geo(r),parts=[],marks=[];let t=r.delay||0,gait=2,vis=true,run=0,face=g.out[0]?dir(g.out[0].pts[0],g.out[0].pts[1]):0;
+function plan(r){let c=cache.get(r);if(c)return c;const g=geo(r),parts=[],marks=[];let t=r.delay||0,gait=2,vis=true,rev=false,run=0,face=g.out[0]?dir(g.out[0].pts[0],g.out[0].pts[1]):0;
 const stops=(r.stops||[]).slice().sort((a,b)=>a.d-b.d),arr=[];let si=0;
-const halts=(x,y)=>{while(si<stops.length&&stops[si].d<=run+.5){const st=stops[si++];parts.push({t0:t,t1:t+=st.s,a:[x,y],b:[x,y],h:face,turn:0,label:'Halt',vis,gait});marks.push({t:t-st.s,c:'#10245c'})}};
-r.p.forEach((p,i)=>{arr[i]={t,d:run};if(p.gait!=null){gait=p.gait;marks.push({t,c:GC[gait]})}if(p.vis!=null)vis=p.vis;
-const wait=(a,label,turn=0)=>{parts.push({t0:t,t1:t+=a,a:xy(p),b:xy(p),h:face,turn,label,vis,gait});marks.push({t:t-a,c:'#10245c'})};
+const halts=(x,y)=>{while(si<stops.length&&stops[si].d<=run+.5){const st=stops[si++];parts.push({t0:t,t1:t+=st.s,a:[x,y],b:[x,y],h:face,turn:0,label:'Halt',vis,gait,rev});marks.push({t:t-st.s,c:'#10245c'})}};
+r.p.forEach((p,i)=>{arr[i]={t,d:run};if(p.gait!=null){gait=p.gait;marks.push({t,c:GC[gait]})}if(p.vis!=null)vis=p.vis;if(p.rev!=null)rev=p.rev;
+const wait=(a,label,turn=0)=>{parts.push({t0:t,t1:t+=a,a:xy(p),b:xy(p),h:face,turn,label,vis,gait,rev});marks.push({t:t-a,c:'#10245c'})};
 if(p.halt)wait(p.halt,'Halt');if(p.ev){const e=p.ev;wait(e.s,EV[e.type][0],e.type==='pivot'?(e.left?-1:1)*(e.deg||180)*Math.PI/180:0);if(e.type==='pivot')face+=(e.left?-1:1)*(e.deg||180)*Math.PI/180}
 arr[i].dep=t;const s=g.out[i];if(s)for(let k=1;k<s.pts.length;k++){let a=s.pts[k-1];const b=s.pts[k];let L=dist(a,b);if(L<.01)continue;face=dir(a,b);
-const move=(to,len)=>{parts.push({t0:t,t1:t+=len/(cfg.v[gait]*U()),a,b:to,h:face,turn:0,vis,gait,d0:run,d1:run+=len,seg:i});a=to;L-=len};
+const move=(to,len)=>{parts.push({t0:t,t1:t+=len/(cfg.v[rev?0:gait]*U()),a,b:to,h:face,turn:0,vis,gait,rev,label:rev?'rückwärts':'',d0:run,d1:run+=len,seg:i});a=to;L-=len};
 halts(a[0],a[1]);while(si<stops.length&&stops[si].d<run+L-.5){const len=stops[si].d-run,f=len/L;move([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],len);halts(a[0],a[1])}move(b,L)}});
 const end_=r.p.at(-1);if(end_){halts(end_.x,end_.y);arr[r.p.length-1].dep=t}
 c={g,parts,marks,arr,len:run,end:t};cache.set(r,c);return c}
 function where(r,T){const{parts}=plan(r);if(!r.p.length)return null;if(!parts.length)return{x:r.p[0].x,y:r.p[0].y,h:0,vis:true};
 let lo=0,hi_=parts.length-1;while(lo<hi_){const m=(lo+hi_)>>1;parts[m].t1<T?lo=m+1:hi_=m}
-const s=parts[lo],f=s.t1>s.t0?Math.max(0,Math.min(1,(T-s.t0)/(s.t1-s.t0))):1;return{x:s.a[0]+(s.b[0]-s.a[0])*f,y:s.a[1]+(s.b[1]-s.a[1])*f,h:s.h+s.turn*f,vis:s.vis,label:T>=s.t0&&T<s.t1?s.label:'',gait:s.gait}}
+const s=parts[lo],f=s.t1>s.t0?Math.max(0,Math.min(1,(T-s.t0)/(s.t1-s.t0))):1;return{x:s.a[0]+(s.b[0]-s.a[0])*f,y:s.a[1]+(s.b[1]-s.a[1])*f,h:s.h+s.turn*f+(s.rev?Math.PI:0),vis:s.vis,label:T>=s.t0&&T<s.t1?s.label:'',gait:s.gait}}
 const total=()=>Math.max(0,...R().filter(r=>!r.hide).map(r=>plan(r).end));
 const heading=r=>plan(r).g.head??look;
 /* ---------- Aendern ---------- */
@@ -1023,10 +1023,10 @@ const gaitsOf=r=>{let g=2;return r.p.map(p=>g=p.gait??g)};
 function drawPaths(){const g=[];shownFrame=frameAt(time);const[fa,fb]=frameWindow(shownFrame),framed=D.s.length>0;
 const segOn=(a,i)=>!framed||(a[i].t>fa+.02&&a[i-1].dep<fb-.02),ptOn=(a,i)=>!framed||(a[i].dep>=fa-.02&&a[i].t<=fb+.02);D.k.forEach((s,i)=>{const e=sv('polyline',{points:s.p.join(' '),fill:'none',stroke:s.c,'stroke-width':8,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.85});e.dataset.k=i;g.push(e)});
 R().forEach((r,ri)=>{if(!ways||r.hide||!r.p.length||solo&&r.id!==solo)return;const on=hl&&ri===act||multi.has(r.id),{g:geom,arr}=plan(r),gs=gaitsOf(r);
-for(const s of geom.out){if(!segOn(arr,s.i))continue;const d='M'+s.pts[0].join(' ')+s.d;const e=sv('path',{d,fill:'none',stroke:byGait?GC[gs[s.i-1]]:r.col,'stroke-width':byGait?(on?12:9):(on?11:7),'stroke-linecap':'round',opacity:on?1:byGait?.85:.55,class:'way'});
+let back=false;const revAt=r.p.map(p=>back=p.rev??back);for(const s of geom.out){if(!segOn(arr,s.i))continue;const dash=revAt[s.i-1];const d='M'+s.pts[0].join(' ')+s.d;const e=sv('path',{d,fill:'none',stroke:byGait?GC[gs[s.i-1]]:r.col,'stroke-width':byGait?(on?12:9):(on?11:7),'stroke-linecap':'round',opacity:on?1:byGait?.85:.55,class:'way'});
 /* Rand in Reiterfarbe, damit man die Reiter weiter unterscheidet */
-if(byGait)g.push(sv('path',{d,fill:'none',stroke:r.col,'stroke-width':on?19:14,'stroke-linecap':'round',opacity:on?1:.8}));const hit=sv('path',{d,fill:'none',stroke:'transparent','stroke-width':40,class:'ui'});hit.dataset.r=ri;hit.dataset.s=s.i;g.push(e,hit)}
-if(on||mode==='trig'||mode==='sel')r.p.forEach((p,i)=>{const isSel=sel&&sel.r===ri&&sel.i===i,extra=p.gait!=null||p.halt||p.ev||p.vis!=null;if(!on&&!extra||!ptOn(arr,i))return;
+if(byGait)g.push(sv('path',{d,fill:'none',stroke:r.col,'stroke-width':on?19:14,'stroke-linecap':'round',opacity:on?1:.8}));if(dash){e.setAttribute('stroke-dasharray','18 22');if(byGait)g.at(-1).setAttribute('stroke-dasharray','18 22')}const hit=sv('path',{d,fill:'none',stroke:'transparent','stroke-width':40,class:'ui'});hit.dataset.r=ri;hit.dataset.s=s.i;g.push(e,hit)}
+if(on||mode==='trig'||mode==='sel')r.p.forEach((p,i)=>{const isSel=sel&&sel.r===ri&&sel.i===i,extra=p.gait!=null||p.halt||p.ev||p.vis!=null||p.rev!=null;if(!on&&!extra||!ptOn(arr,i))return;
 const c=sv('circle',{cx:p.x,cy:p.y,r:isSel?27:on?18:13,fill:p.gait!=null?GC[p.gait]:extra?'#fff':byGait?GC[gs[i]]:'#0b1a48',stroke:isSel?'#fff':r.col,'stroke-width':isSel?9:6,class:'ui'});c.dataset.r=ri;c.dataset.i=i;g.push(c)})});
 paths.replaceChildren(...g,...ovalHandles())}
 function drawRiders(){const seen=new Set();R().forEach((r,ri)=>{const w=!r.hide&&!(solo&&r.id!==solo)&&where(r,time);if(!w)return;seen.add(r.id);let e=riderEls.get(r.id);
@@ -1052,6 +1052,7 @@ const ev=(type)=>btn(EV[type][0],()=>change((x,f)=>{x.ev?.type===type?delete x.e
 const out=[h('h3',{textContent:`${R()[sel.r].name} · Punkt ${sel.i+1}`}),h('p',{textContent:'Gangart ab diesem Punkt (nochmal tippen entfernt sie)'}),gaits(p.gait,i=>change(x=>{x.gait===i?delete x.gait:x.gait=i})),
 num('Halt (s)',p.halt||0,v=>change(x=>{v?x.halt=v:delete x.halt}),{min:0,step:.5}),h('div',{className:'line'},ev('rear'),ev('jump'),ev('pivot'))];
 if(p.ev){out.push(num('Dauer (s)',p.ev.s,v=>change(x=>x.ev.s=v),{min:.1,step:.1}));if(p.ev.type==='pivot')out.push(num('Winkel (°)',p.ev.deg,v=>change(x=>x.ev.deg=v),{min:45,step:45}),chooser('Richtung',[[true,'Links'],[false,'Rechts']],!!p.ev.left,v=>change((x,f)=>x.ev.left=f?!v:v)))}
+out.push(chooser('Reiten ab hier',[[false,'vorwärts'],[true,'rückwärts']],p.rev,v=>change(x=>{x.rev===v?delete x.rev:x.rev=v})));
 out.push(chooser('Ab hier',[[true,'sichtbar'],[false,'unsichtbar']],p.vis,v=>change(x=>{x.vis===v?delete x.vis:x.vis=v})));
 out.push(h('div',{className:'line'},btn('Punkt löschen',()=>removePoint(R()[sel.r],sel.i)),btn('✂ Ab hier abschneiden',()=>{R()[sel.r].p.length=sel.i+1;sel=null;commit()})));
 if(p.f)out.push(btn('Figur auflösen (Punkte einzeln bearbeiten)',()=>{const r=R()[sel.r],f=p.f;r.p=r.p.flatMap(x=>{if(x.f!==f)return[x];if(!x.arc){delete x.f;return[x]}const n=Math.ceil(Math.abs(x.arc.sw)/(Math.PI/4));return Array.from({length:n},(_,k)=>{const[px,py]=at(x.arc,x.arc.a0+x.arc.sw*(k+1)/n);return{...(k===n-1?{...x,arc:undefined,f:undefined}:{}),id:k===n-1?x.id:uid(),x:px,y:py}})});r.smooth=true;sel=null;commit()}));
@@ -1087,7 +1088,7 @@ btn(group(r)+'er',()=>{r.nr=group(r)===1?2:1;commit()},{title:'1er oder 2er: ant
 segBar()}
 /* alle Punkte eines Reiters: Zeit, Ort, was ab dort passiert */
 function pointList(r,ri){const{arr}=plan(r),n=r.p.length,shift=D.m?off():0,gs=gaitsOf(r);
-const rows=r.p.map((p,i)=>{const does=[];if(!i)does.push('Start');if(p.gait!=null)does.push(G[p.gait]);if(p.halt)does.push('Halt '+String(p.halt).replace('.',',')+' s');if(p.ev)does.push(EV[p.ev.type][0]);if(p.vis!=null)does.push(p.vis?'sichtbar':'unsichtbar');
+const rows=r.p.map((p,i)=>{const does=[];if(!i)does.push('Start');if(p.gait!=null)does.push(G[p.gait]);if(p.halt)does.push('Halt '+String(p.halt).replace('.',',')+' s');if(p.ev)does.push(EV[p.ev.type][0]);if(p.vis!=null)does.push(p.vis?'sichtbar':'unsichtbar');if(p.rev!=null)does.push(p.rev?'rückwärts':'vorwärts');
 const q_=r.p[i+1];if(!q_)does.push('Ende');else if(q_.arc&&!q_.l){if(!(p.f&&p.f===q_.f&&p.arc))does.push((q_.fn||'Bogen')+' '+(q_.arc.sw>0?'rechts':'links')+' ('+sizeText(q_.arc)+')')}else does.push((q_.l||!r.smooth?'geradeaus ':'weiter ')+Math.round(dist(xy(p),xy(q_))/U())+' m');
 const b=btn('',()=>{stop();act=ri;multi.clear();if(solo)solo=r.id;mode='sel';sel={r:ri,i};time=arr[i].t;draw();q('stage').scrollIntoView({block:'nearest'})},{ariaPressed:String(!!sel&&sel.r===ri&&sel.i===i)});const dot=h('i');dot.style.background=GC[gs[i]];
 b.append(dot,h('b',{textContent:(i+1)+' · '+stamp(arr[i].t+shift)}),h('span',{textContent:where_(p)}),h('em',{textContent:does.join(' · ')}));return b});
@@ -1243,7 +1244,7 @@ const stamp=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t
 function steps(r){const{arr}=plan(r),out=[],ms=marks(),shift=D.m?off():0;if(!r.p.length)return out;let gait=null,frame_=-1,straight=null;
 const push=(t,text,p)=>{const k=ms.filter(x=>x.t<=t+.05).length;if(ms.length&&k!==frame_){frame_=k;out.push('');out.push('— '+(k?ms[k-1].m.n:'Frame 1')+' —')}out.push(stamp(t+shift)+'  '+(p?where_(p)+': ':'')+text)};
 const flush=()=>{if(!straight)return;const{t,from,to,len}=straight;push(t,'geradeaus '+Math.round(len/U())+' m bis '+where_(to),from);straight=null};
-const extras=i=>{const p=r.p[i],t=arr[i].t;if(p.halt){flush();push(t,'Halt '+String(p.halt).replace('.',',')+' s',p)}if(p.ev){flush();push(t,p.ev.type==='pivot'?'Pivot '+(p.ev.l?'links ':'rechts ')+p.ev.deg+'°':EV[p.ev.type][0],p)}if(p.vis!=null){flush();push(t,p.vis?'sichtbar werden':'unsichtbar werden',p)}};
+const extras=i=>{const p=r.p[i],t=arr[i].t;if(p.halt){flush();push(t,'Halt '+String(p.halt).replace('.',',')+' s',p)}if(p.ev){flush();push(t,p.ev.type==='pivot'?'Pivot '+(p.ev.l?'links ':'rechts ')+p.ev.deg+'°':EV[p.ev.type][0],p)}if(p.vis!=null){flush();push(t,p.vis?'sichtbar werden':'unsichtbar werden',p)}if(p.rev!=null){flush();push(t,p.rev?'ab hier rückwärts':'ab hier vorwärts',p)}};
 const gaitAt=i=>{const g=r.p[i].gait;if(g!=null&&g!==gait&&i<r.p.length-1){flush();gait=g;push(arr[i].dep,'ab hier '+G[g],r.p[i])}};
 push(arr[0].t,'Start',r.p[0]);
 for(let i=0;i<r.p.length;){extras(i);gaitAt(i);if(i>=r.p.length-1)break;const n=r.p[i+1];
